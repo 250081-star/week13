@@ -1,0 +1,506 @@
+package org.example;
+
+// problem 1
+
+//import javafx.application.Application;
+//import javafx.geometry.Insets;
+//import javafx.geometry.Pos;
+//import javafx.scene.Scene;
+//import javafx.scene.control.*;
+//import javafx.scene.layout.*;
+//import javafx.scene.paint.Color;
+//import javafx.stage.Stage;
+//import java.io.*;
+//
+//public class Main extends Application {
+//
+//    private TextField categoryIn = new TextField();
+//    private TextField amountIn = new TextField();
+//    private TextField noteIn = new TextField();
+//    private Label statusMsg = new Label();
+//    private TextArea logDisplay = new TextArea();
+//
+//    @Override
+//    public void start(Stage stage) {
+//        GridPane form = new GridPane();
+//        form.setHgap(10); form.setVgap(12); form.setPadding(new Insets(20));
+//
+//        form.addRow(0, new Label("Category:"), categoryIn);
+//        form.addRow(1, new Label("Amount ($):"), amountIn);
+//        form.addRow(2, new Label("Note (Optional):"), noteIn);
+//
+//        Button addBtn = new Button("Add Expense");
+//        Button summaryBtn = new Button("Show Summary");
+//        Button clearBtn = new Button("Clear All");
+//
+//        addBtn.setOnAction(e -> saveExpense());
+//
+//        summaryBtn.setOnAction(e -> loadSummary());
+//
+//        clearBtn.setOnAction(e -> {
+//            categoryIn.clear(); amountIn.clear(); noteIn.clear();
+//            statusMsg.setText("");
+//        });
+//
+//        HBox buttonRow = new HBox(10, addBtn, summaryBtn, clearBtn);
+//        buttonRow.setAlignment(Pos.CENTER_LEFT);
+//
+//        VBox layout = new VBox(12, form, buttonRow, statusMsg, logDisplay);
+//        layout.setPadding(new Insets(20));
+//        logDisplay.setEditable(false);
+//
+//        stage.setTitle("Expense Tracker");
+//        stage.setScene(new Scene(layout, 460, 420));
+//        stage.show();
+//    }
+//
+//    private void saveExpense() {
+//        String cat = categoryIn.getText().trim();
+//        String amt = amountIn.getText().trim();
+//        String note = noteIn.getText().trim().isEmpty() ? "No description" : noteIn.getText().trim();
+//
+//        if (cat.isEmpty() || amt.isEmpty()) {
+//            statusMsg.setText("Wait! Category and Amount are required.");
+//            statusMsg.setTextFill(Color.RED);
+//            return;
+//        }
+//
+//        try {
+//            double value = Double.parseDouble(amt);
+//            try (BufferedWriter writer = new BufferedWriter(new FileWriter("expenses.txt", true))) {
+//                writer.write(cat + "|" + value + "|" + note);
+//                writer.newLine();
+//                statusMsg.setText("Saved successfully!");
+//                statusMsg.setTextFill(Color.GREEN);
+//            }
+//        } catch (NumberFormatException e) {
+//            statusMsg.setText("Check that amount... looks like a typo.");
+//            statusMsg.setTextFill(Color.RED);
+//        } catch (IOException e) {
+//            statusMsg.setText("System error: Couldn't write to file.");
+//        }
+//    }
+//
+//    private void loadSummary() {
+//        File file = new File("expenses.txt");
+//        if (!file.exists()) {
+//            logDisplay.setText("No expenses recorded yet!");
+//            return;
+//        }
+//
+//        StringBuilder sb = new StringBuilder();
+//        double total = 0;
+//
+//        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+//            String line;
+//            while ((line = reader.readLine()) != null) {
+//                String[] data = line.split("\\|");
+//                double amt = Double.parseDouble(data[1]);
+//                sb.append(String.format("%s --- $%.2f (%s)\n", data[0], amt, data[2]));
+//                total += amt;
+//            }
+//            sb.append("\n" + "=".repeat(20) + "\n");
+//            sb.append(String.format("Total Spent: $%.2f", total));
+//            logDisplay.setText(sb.toString());
+//        } catch (Exception e) {
+//            logDisplay.setText("Error reading the file.");
+//        }
+//    }
+//
+//    public static void main(String[] args) { launch(args); }
+//}
+
+// problem 2
+
+//import javafx.application.Application;
+//import javafx.geometry.*;
+//import javafx.scene.Scene;
+//import javafx.scene.control.*;
+//import javafx.scene.layout.*;
+//import javafx.scene.text.*;
+//import javafx.stage.Stage;
+//import java.io.*;
+//import java.util.ArrayList;
+//
+//public class Main extends Application {
+//    private ArrayList<String[]> deck = new ArrayList<>();
+//    private int currentIdx = 0;
+//    private boolean isQuestionSide = true;
+//
+//    private Label cardDisplay = new Label();
+//    private Label progressLabel = new Label();
+//
+//    @Override
+//    public void start(Stage stage) {
+//        loadCardsFromFile();
+//
+//        if (deck.isEmpty()) {
+//            showSimpleAlert(stage, "No cards found. Please add 'question|answer' lines to cards.txt.");
+//            return;
+//        }
+//
+//        cardDisplay.setFont(Font.font("Verdana", FontWeight.BOLD, 20));
+//        cardDisplay.setWrapText(true);
+//        cardDisplay.setAlignment(Pos.CENTER);
+//        cardDisplay.setTextAlignment(TextAlignment.CENTER);
+//        cardDisplay.setMinSize(400, 150);
+//
+//        Button prevBtn = new Button("← Previous");
+//        Button flipBtn = new Button("Flip Card");
+//        Button nextBtn = new Button("Next →");
+//
+//        flipBtn.setOnAction(e -> flipCard());
+//        nextBtn.setOnAction(e -> moveCard(1));
+//        prevBtn.setOnAction(e -> moveCard(-1));
+//
+//        HBox nav = new HBox(15, prevBtn, flipBtn, nextBtn);
+//        nav.setAlignment(Pos.CENTER);
+//
+//        VBox root = new VBox(20, progressLabel, cardDisplay, nav);
+//        root.setAlignment(Pos.CENTER);
+//        root.setPadding(new Insets(30));
+//
+//        refreshUI();
+//
+//        stage.setTitle("Study Buddy Flashcards");
+//        stage.setScene(new Scene(root, 480, 320));
+//        stage.show();
+//    }
+//
+//    private void flipCard() {
+//        isQuestionSide = !isQuestionSide;
+//        refreshUI();
+//    }
+//
+//    private void moveCard(int direction) {
+//        currentIdx = (currentIdx + direction + deck.size()) % deck.size();
+//        isQuestionSide = true;
+//        refreshUI();
+//    }
+//
+//    private void refreshUI() {
+//        String[] card = deck.get(currentIdx);
+//        progressLabel.setText("Card " + (currentIdx + 1) + " of " + deck.size());
+//
+//        if (isQuestionSide) {
+//            cardDisplay.setText(card[0]);
+//            cardDisplay.setStyle("-fx-background-color: #e3f2fd; -fx-border-color: #bbdefb; -fx-padding: 20; -fx-background-radius: 15; -fx-border-radius: 15;");
+//        } else {
+//            cardDisplay.setText(card[1]);
+//            cardDisplay.setStyle("-fx-background-color: #e8f5e9; -fx-border-color: #c8e6c9; -fx-padding: 20; -fx-background-radius: 15; -fx-border-radius: 15;");
+//        }
+//    }
+//
+//    private void loadCardsFromFile() {
+//        try (BufferedReader br = new BufferedReader(new FileReader("cards.txt"))) {
+//            String line;
+//            while ((line = br.readLine()) != null) {
+//                if (line.contains("|")) deck.add(line.split("\\|"));
+//            }
+//        } catch (IOException e) {}
+//    }
+//
+//    private void showSimpleAlert(Stage stage, String msg) {
+//        VBox box = new VBox(new Label(msg));
+//        box.setAlignment(Pos.CENTER);
+//        stage.setScene(new Scene(box, 400, 200));
+//        stage.show();
+//    }
+//
+//    public static void main(String[] args) { launch(args); }
+//}
+
+// probelm 3
+
+//import javafx.animation.*;
+//import javafx.application.Application;
+//import javafx.geometry.Insets;
+//import javafx.geometry.Pos;
+//import javafx.scene.Scene;
+//import javafx.scene.control.*;
+//import javafx.scene.layout.*;
+//import javafx.scene.paint.Color;
+//import javafx.scene.text.*;
+//import javafx.stage.Stage;
+//import javafx.util.Duration;
+//
+//public class Main extends Application {
+//    private int secondsLeft = 0;
+//    private Timeline clock;
+//    private FadeTransition alertPulse;
+//
+//    private Label timeDisplay = new Label("00:00");
+//    private TextField inputMins = new TextField();
+//    private Label errorMsg = new Label();
+//    private Button playPauseBtn = new Button("Pause");
+//
+//    @Override
+//    public void start(Stage stage) {
+//        timeDisplay.setFont(Font.font("Courier New", FontWeight.BOLD, 60));
+//
+//        clock = new Timeline(new KeyFrame(Duration.seconds(1), e -> tick()));
+//        clock.setCycleCount(Animation.INDEFINITE);
+//
+//        Button startBtn = new Button("Start Timer");
+//        Button resetBtn = new Button("Reset");
+//
+//        startBtn.setOnAction(e -> startTimer());
+//        resetBtn.setOnAction(e -> resetTimer());
+//        playPauseBtn.setOnAction(e -> toggleTimer());
+//
+//        HBox controls = new HBox(10, startBtn, playPauseBtn, resetBtn);
+//        controls.setAlignment(Pos.CENTER);
+//
+//        VBox root = new VBox(15, new Label("Set Minutes:"), inputMins, errorMsg, timeDisplay, controls);
+//        root.setAlignment(Pos.CENTER);
+//        root.setPadding(new Insets(30));
+//
+//        stage.setTitle("Quick Timer");
+//        stage.setScene(new Scene(root, 360, 300));
+//        stage.show();
+//    }
+//
+//    private void startTimer() {
+//        try {
+//            int mins = Integer.parseInt(inputMins.getText().trim());
+//            if (mins <= 0) throw new Exception();
+//
+//            stopAnimations();
+//            secondsLeft = mins * 60;
+//            updateDisplay();
+//            errorMsg.setText("");
+//            clock.playFromStart();
+//            playPauseBtn.setText("Pause");
+//        } catch (Exception e) {
+//            errorMsg.setText("Please enter a positive number.");
+//            errorMsg.setTextFill(Color.RED);
+//        }
+//    }
+//
+//    private void tick() {
+//        if (secondsLeft > 0) {
+//            secondsLeft--;
+//            updateDisplay();
+//        } else {
+//            timeUp();
+//        }
+//    }
+//
+//    private void toggleTimer() {
+//        if (clock.getStatus() == Animation.Status.RUNNING) {
+//            clock.pause();
+//            playPauseBtn.setText("Resume");
+//        } else if (secondsLeft > 0) {
+//            clock.play();
+//            playPauseBtn.setText("Pause");
+//        }
+//    }
+//
+//    private void timeUp() {
+//        clock.stop();
+//        timeDisplay.setTextFill(Color.RED);
+//        alertPulse = new FadeTransition(Duration.seconds(0.5), timeDisplay);
+//        alertPulse.setFromValue(1.0);
+//        alertPulse.setToValue(0.2);
+//        alertPulse.setCycleCount(Animation.INDEFINITE);
+//        alertPulse.setAutoReverse(true);
+//        alertPulse.play();
+//    }
+//
+//    private void resetTimer() {
+//        stopAnimations();
+//        secondsLeft = 0;
+//        updateDisplay();
+//        inputMins.clear();
+//    }
+//
+//    private void stopAnimations() {
+//        clock.stop();
+//        if (alertPulse != null) alertPulse.stop();
+//        timeDisplay.setOpacity(1.0);
+//        timeDisplay.setTextFill(Color.BLACK);
+//    }
+//
+//    private void updateDisplay() {
+//        int m = secondsLeft / 60;
+//        int s = secondsLeft % 60;
+//        timeDisplay.setText(String.format("%02d:%02d", m, s));
+//    }
+//
+//    public static void main(String[] args) { launch(args); }
+//}
+
+// problem 4
+
+//import javafx.application.Application;
+//import javafx.collections.FXCollections;
+//import javafx.collections.ObservableList;
+//import javafx.geometry.Insets;
+//import javafx.geometry.Pos;
+//import javafx.scene.Scene;
+//import javafx.scene.control.*;
+//import javafx.scene.layout.*;
+//import javafx.scene.paint.Color;
+//import javafx.stage.Stage;
+//
+//import java.io.*;
+//import java.util.ArrayList;
+//import java.util.List;
+//
+//public class Main extends Application {
+//
+//    private Stage mainStage;
+//    private Scene listScene, addScene;
+//
+//    private ListView<String> contactListView = new ListView<>();
+//    private Label listErrorLabel = new Label();
+//
+//    private TextField nameIn = new TextField();
+//    private TextField phoneIn = new TextField();
+//    private TextField emailIn = new TextField();
+//    private Label addErrorLabel = new Label();
+//
+//    private final String FILE_NAME = "contacts.txt";
+//
+//    @Override
+//    public void start(Stage primaryStage) {
+//        this.mainStage = primaryStage;
+//
+//        setupListScene();
+//        setupAddScene();
+//
+//        loadContacts();
+//
+//        primaryStage.setTitle("Mini Contact Book");
+//        primaryStage.setScene(listScene);
+//        primaryStage.show();
+//    }
+//
+//    private void setupListScene() {
+//        Button addBtn = new Button("Add New");
+//        Button deleteBtn = new Button("Delete Selected");
+//        Button refreshBtn = new Button("Refresh");
+//
+//        addBtn.setOnAction(e -> {
+//            clearAddForm();
+//            mainStage.setScene(addScene);
+//        });
+//
+//        deleteBtn.setOnAction(e -> deleteSelectedContact());
+//        refreshBtn.setOnAction(e -> loadContacts());
+//
+//        HBox controls = new HBox(10, addBtn, deleteBtn, refreshBtn);
+//        controls.setAlignment(Pos.CENTER);
+//
+//        VBox layout = new VBox(15, new Label("My Contacts"), contactListView, listErrorLabel, controls);
+//        layout.setPadding(new Insets(20));
+//        layout.setAlignment(Pos.CENTER);
+//
+//        listScene = new Scene(layout, 480, 380);
+//    }
+//
+//    private void setupAddScene() {
+//        GridPane form = new GridPane();
+//        form.setHgap(10); form.setVgap(12);
+//        form.setAlignment(Pos.CENTER);
+//
+//        form.addRow(0, new Label("Name:"), nameIn);
+//        form.addRow(1, new Label("Phone:"), phoneIn);
+//        form.addRow(2, new Label("Email:"), emailIn);
+//
+//        Button saveBtn = new Button("Save Contact");
+//        Button cancelBtn = new Button("Cancel");
+//
+//        saveBtn.setOnAction(e -> saveContact());
+//        cancelBtn.setOnAction(e -> mainStage.setScene(listScene));
+//
+//        HBox buttons = new HBox(10, saveBtn, cancelBtn);
+//        buttons.setAlignment(Pos.CENTER);
+//
+//        VBox layout = new VBox(20, new Label("Add New Contact"), form, addErrorLabel, buttons);
+//        layout.setPadding(new Insets(30));
+//        layout.setAlignment(Pos.CENTER);
+//
+//        addScene = new Scene(layout, 480, 380);
+//    }
+//
+//    private void loadContacts() {
+//        ObservableList<String> items = FXCollections.observableArrayList();
+//        File file = new File(FILE_NAME);
+//
+//        if (!file.exists()) return;
+//
+//        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+//            String line;
+//            while ((line = br.readLine()) != null) {
+//                String[] p = line.split("\\|");
+//                if (p.length >= 3) {
+//                    items.add(String.format("%s --- %s@%s", p[0], p[1], p[2]));
+//                }
+//            }
+//            contactListView.setItems(items);
+//            listErrorLabel.setText("");
+//        } catch (IOException e) {
+//            listErrorLabel.setText("Failed to load contacts.");
+//            listErrorLabel.setTextFill(Color.RED);
+//        }
+//    }
+//
+//    private void saveContact() {
+//        String name = nameIn.getText().trim();
+//        String phone = phoneIn.getText().trim();
+//        String email = emailIn.getText().trim();
+//
+//        if (name.isEmpty() || phone.isEmpty() || email.isEmpty()) {
+//            addErrorLabel.setText("All fields are required!");
+//            addErrorLabel.setTextFill(Color.RED);
+//            return;
+//        }
+//
+//        try (BufferedWriter bw = new BufferedWriter(new FileWriter(FILE_NAME, true))) {
+//            bw.write(name + "|" + phone + "|" + email);
+//            bw.newLine();
+//
+//            loadContacts();
+//            mainStage.setScene(listScene);
+//        } catch (IOException e) {
+//            addErrorLabel.setText("Error saving contact.");
+//        }
+//    }
+//
+//    private void deleteSelectedContact() {
+//        int selectedIdx = contactListView.getSelectionModel().getSelectedIndex();
+//        if (selectedIdx < 0) return;
+//
+//        List<String> lines = new ArrayList<>();
+//        try {
+//            try (BufferedReader br = new BufferedReader(new FileReader(FILE_NAME))) {
+//                String line;
+//                while ((line = br.readLine()) != null) {
+//                    lines.add(line);
+//                }
+//            }
+//
+//            lines.remove(selectedIdx);
+//
+//            try (BufferedWriter bw = new BufferedWriter(new FileWriter(FILE_NAME))) {
+//                for (String l : lines) {
+//                    bw.write(l);
+//                    bw.newLine();
+//                }
+//            }
+//            loadContacts();
+//        } catch (IOException e) {
+//            listErrorLabel.setText("Error deleting contact.");
+//        }
+//    }
+//
+//    private void clearAddForm() {
+//        nameIn.clear();
+//        phoneIn.clear();
+//        emailIn.clear();
+//        addErrorLabel.setText("");
+//    }
+//
+//    public static void main(String[] args) { launch(args); }
+//}
